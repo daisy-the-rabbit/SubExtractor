@@ -19,6 +19,10 @@ public class VobSubReader : IDisposable
     ISubtitleStorage storage;
     FileStream subReader;
     string[] indexLines;
+    // Each timestamp scans forward for its packets. In a valid file one stream's scans do not overlap,
+    // so all scans together stay under one pass per stream (a DVD has at most 32 subtitle streams).
+    // The budget stops a crafted index from rescanning the whole file once per timestamp.
+    long scanBudget;
 
     public VobSubReader(string indexFilePath, ISubtitleStorage storage)
     {
@@ -37,6 +41,7 @@ public class VobSubReader : IDisposable
             return;
         }
         this.subReader = new FileStream(subFilePath, FileMode.Open, FileAccess.Read);
+        this.scanBudget = 32 * this.subReader.Length + 65536;
     }
 
     bool videoAdded;
@@ -230,6 +235,10 @@ public class VobSubReader : IDisposable
 
     void NewSubtitle(double pts, UInt32 filePosition)
     {
+        if (this.scanBudget <= 0)
+        {
+            return;
+        }
         try
         {
             this.subReader.Position = filePosition;
@@ -248,7 +257,7 @@ public class VobSubReader : IDisposable
             {
                 int nextSubStreamId = 0;
                 byte[] nextBuffer = ReadPacket(ref nextSubStreamId);
-                if (nextBuffer == null)
+                if ((nextBuffer == null) || (this.subReader.Position - filePosition > this.scanBudget))
                 {
                     return;
                 }
@@ -271,6 +280,10 @@ public class VobSubReader : IDisposable
         }
         catch (IOException)
         {
+        }
+        finally
+        {
+            this.scanBudget -= Math.Max(0, this.subReader.Position - filePosition);
         }
     }
 
