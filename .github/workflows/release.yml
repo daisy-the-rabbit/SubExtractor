@@ -41,6 +41,9 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore DvdSubOcr.sln
 
+      - name: Test
+        run: dotnet test DvdSubOcr.sln --configuration Release --no-restore
+
       - name: Publish
         run: >
           dotnet publish DvdSubExtractor/DvdSubExtractor.csproj
