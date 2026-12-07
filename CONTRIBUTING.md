@@ -17,7 +17,11 @@ SubExtractor targets .NET 10 on 64-bit Windows and uses WinForms and native Wind
 
 ## Testing
 
-There are no automated tests. Before opening a pull request, build the app and walk through the affected wizard steps by hand: load a DVD folder or a `.sup` file, run the extraction and OCR, and check the exported SSA/SRT output.
+Run the unit tests, which CI also runs:
+
+      dotnet test DvdSubOcr.sln
+
+The tests cover input parsing and OCR segmentation, not the wizard UI. Before opening a pull request, also build the app and walk through the affected wizard steps by hand: load a DVD folder or a `.sup` file, run the extraction and OCR, and check the exported SSA/SRT output.
 
 ## Commit messages
 
