@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-07
+
 ### Security
 
 - Fixed a path traversal where the language in a crafted VobSub `.idx` file could make the SRT or ASS file save outside the output folder.
@@ -79,7 +81,8 @@ Major modernization of the codebase, bringing the application from .NET Framewor
 
 Final release by Christopher R Meadowcroft on CodePlex. Targeted .NET Framework 4.0.
 
-[Unreleased]: https://github.com/daisy-the-rabbit/SubExtractor/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/daisy-the-rabbit/SubExtractor/compare/v2.0.2...HEAD
+[2.0.2]: https://github.com/daisy-the-rabbit/SubExtractor/releases/tag/v2.0.2
 [2.0.1]: https://github.com/daisy-the-rabbit/SubExtractor/releases/tag/v2.0.1
 [2.0.0]: https://github.com/daisy-the-rabbit/SubExtractor/releases/tag/v2.0.0
 [1.0.3.2-beta]: https://web.archive.org/web/20171224054057/http://subextractor.codeplex.com/
