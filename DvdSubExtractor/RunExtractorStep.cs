@@ -12,6 +12,7 @@ public partial class RunExtractorStep : UserControl, IWizardItem
     ExtractData data;
     TitleSaver titleSaver;
     bool runCanceled;
+    Exception runError;
     ITaskbarList4 taskBarIntf;
 
     public RunExtractorStep()
@@ -361,6 +362,7 @@ public partial class RunExtractorStep : UserControl, IWizardItem
                     item.Item.Title, angles, audioStreamIds, storageFileName, mpegFileName,
                     chapterFileName, null, null);
                 Thread t = new Thread(this.RunSaver);
+                this.runError = null;
                 RunBegin();
                 t.Start();
                 while (!t.Join(100))
@@ -370,6 +372,14 @@ public partial class RunExtractorStep : UserControl, IWizardItem
                     {
                         return;
                     }
+                }
+
+                if (this.runError != null)
+                {
+                    // Stop here so partial output is not marked as created or reported as complete.
+                    this.messageLabel.Text = "Encoding failed";
+                    MessageBox.Show(this, $"{this.runError.GetType().Name}: {this.runError.Message}");
+                    return;
                 }
 
                 if (this.Disposing || this.IsDisposed || !this.IsHandleCreated ||
@@ -559,9 +569,11 @@ public partial class RunExtractorStep : UserControl, IWizardItem
             this.runCanceled = false;
             this.titleSaver.Run(this.UpdateSaveStatus);
         }
-        catch (IOException ex)
+        catch (Exception ex)
         {
-            MessageBox.Show("IOException: " + ex.Message);
+            // Malformed disc data throws many exception types; an unhandled one here would end the process.
+            // EncodePrograms reports it on the UI thread.
+            this.runError = ex;
         }
         finally
         {
