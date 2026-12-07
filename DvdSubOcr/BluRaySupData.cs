@@ -72,7 +72,7 @@ public class PcsData
     public IList<PcsObject> PcsObjects;
     public string Message;
     public IList<IList<OdsData>> BitmapObjects;
-    public IList<PaletteInfo> PaletteInfos;
+    public BluRaySupPalette Palette;
 }
 
 public class PdsData
@@ -97,53 +97,36 @@ public static class SupDecoder
 {
     private const int AlphaCrop = 14;
 
-    public static BluRaySupPalette DecodePalette(IList<PaletteInfo> paletteInfos)
+    // Start from new BluRaySupPalette(256): index 0xff and all unset entries are fully transparent.
+    public static void ApplyPalette(BluRaySupPalette palette, PaletteInfo p)
     {
-        BluRaySupPalette palette = new BluRaySupPalette(256);
-        // by definition, index 0xff is always completely transparent
-        // also all entries must be fully transparent after initialization
+        int index = 0;
 
-        bool fadeOut = false;
-        for (int j = 0; j < paletteInfos.Count; j++)
+        for (int i = 0; i < p.PaletteSize; i++)
         {
-            PaletteInfo p = paletteInfos[j];
-            int index = 0;
+            // each palette entry consists of 5 bytes
+            int palIndex = p.PaletteBuffer[index];
+            int y = p.PaletteBuffer[++index];
+            int cr = p.PaletteBuffer[++index];
+            int cb = p.PaletteBuffer[++index];
+            int alpha = p.PaletteBuffer[++index];
 
-            for (int i = 0; i < p.PaletteSize; i++)
+            int alphaOld = palette.GetAlpha(palIndex);
+            // avoid fading out
+            if (alpha >= alphaOld)
             {
-                // each palette entry consists of 5 bytes
-                int palIndex = p.PaletteBuffer[index];
-                int y = p.PaletteBuffer[++index];
-                int cr = p.PaletteBuffer[++index];
-                int cb = p.PaletteBuffer[++index];
-                int alpha = p.PaletteBuffer[++index];
-
-                int alphaOld = palette.GetAlpha(palIndex);
-                // avoid fading out
-                if (alpha >= alphaOld)
-                {
-                    if (alpha < AlphaCrop)
-                    {// to not mess with scaling algorithms, make transparent color black
-                        y = 16;
-                        cr = 128;
-                        cb = 128;
-                    }
-                    palette.SetAlpha(palIndex, alpha);
+                if (alpha < AlphaCrop)
+                {// to not mess with scaling algorithms, make transparent color black
+                    y = 16;
+                    cr = 128;
+                    cb = 128;
                 }
-                else
-                {
-                    fadeOut = true;
-                }
-
-                palette.SetYCbCr(palIndex, y, cb, cr);
-                index++;
+                palette.SetAlpha(palIndex, alpha);
             }
+
+            palette.SetYCbCr(palIndex, y, cb, cr);
+            index++;
         }
-        if (fadeOut)
-        {
-            System.Diagnostics.Debug.Print("fade out detected -> patched palette\n");
-        }
-        return palette;
     }
 
     static void FillData(Span<byte> pixData, int index, int width, int stride, byte value, int count)
