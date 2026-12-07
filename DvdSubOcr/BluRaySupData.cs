@@ -170,7 +170,14 @@ public static class SupDecoder
         int w = data[0].Size.Width;
         int h = data[0].Size.Height;
 
-        Span<byte> pixData = new Span<byte>((void*)bitmapPtr, h * stride);
+        if ((w <= 0) || (h <= 0))
+        {
+            return;
+        }
+
+        // The object can sit right of the bitmap origin, so its last row ends at w, not at stride.
+        // A longer span would let a wrapped row offset write past the bitmap allocation.
+        Span<byte> pixData = new Span<byte>((void*)bitmapPtr, (h - 1) * stride + w);
         byte[] buf = data[0].Fragment.ImageBuffer;
 
         int index = 0;
