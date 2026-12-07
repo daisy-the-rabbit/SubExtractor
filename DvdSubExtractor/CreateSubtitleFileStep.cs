@@ -357,7 +357,7 @@ public partial class CreateSubtitleFileStep : UserControl, IWizardItem
         }
         else
         {
-            return $"{Path.GetFileNameWithoutExtension(this.data.SelectedSubtitleBinaryFile)} T{this.data.SelectedSubtitleStreamId:x} {this.data.SelectedSubtitleDescription}";
+            return $"{Path.GetFileNameWithoutExtension(this.data.SelectedSubtitleBinaryFile)} T{this.data.SelectedSubtitleStreamId:x} {ExtractData.ToSafeFileName(this.data.SelectedSubtitleDescription)}";
         }
     }
 

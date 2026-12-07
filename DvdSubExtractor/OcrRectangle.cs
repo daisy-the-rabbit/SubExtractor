@@ -340,10 +340,11 @@ public class OcrRectangle
 
     void FindPalettes(SubtitleBitmap subBitmap)
     {
-        int bitmapLength = subBitmap.Stride * subBitmap.Height;
+        // Copy only the section's rows; copying the whole bitmap per section scales with the section count.
+        int bitmapLength = subBitmap.Stride * this.sectionRectangle.Height;
         byte[] bitmapData = new byte[bitmapLength];
-        Marshal.Copy(subBitmap.Data, bitmapData, 0, bitmapLength);
-        int rectangleOffset = this.sectionRectangle.X + (subBitmap.Stride * this.sectionRectangle.Y);
+        Marshal.Copy(subBitmap.Data + subBitmap.Stride * this.sectionRectangle.Y, bitmapData, 0, bitmapLength);
+        int rectangleOffset = this.sectionRectangle.X;
 
         ContiguousEncode encode = new ContiguousEncode(bitmapData, rectangleOffset,
             this.sectionRectangle.Width, this.sectionRectangle.Height,

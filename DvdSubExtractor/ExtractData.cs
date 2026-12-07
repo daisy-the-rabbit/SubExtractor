@@ -18,6 +18,12 @@ public class ExtractData
     {
     }
 
+    // Disc labels and stream languages come from the media, so they must not carry path separators.
+    public static string ToSafeFileName(string name)
+    {
+        return string.Join("_", name.Split(Path.GetInvalidFileNameChars()));
+    }
+
     public IList<DvdTrackItem> Programs { get { return this.programs; } }
     public string DvdFolder { get; private set; }
     public string DvdName { get; private set; }
@@ -124,7 +130,7 @@ public class ExtractData
         if (dvdFolder.Length <= 3)
         {
             DriveInfo drive = new DriveInfo(dvdFolder.Substring(0, 1));
-            this.DvdName = drive.VolumeLabel;
+            this.DvdName = ToSafeFileName(drive.VolumeLabel);
         }
         else
         {

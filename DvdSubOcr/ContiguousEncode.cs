@@ -46,8 +46,10 @@ public class ContiguousEncode
 
     public IList<string> SplitEncodes { get; private set; }
 
-    static void MergeRectangles(List<RectangleWithColors> sections, RectangleWithColors newRect)
+    // Returns the number of rectangle comparisons made, so callers can bound the total work.
+    static int MergeRectangles(List<RectangleWithColors> sections, RectangleWithColors newRect)
     {
+        int comparisons = 0;
         int intersectRectIndex = sections.Count;
         sections.Add(newRect);
         while (intersectRectIndex != -1)
@@ -56,6 +58,7 @@ public class ContiguousEncode
             int newIntersectRectIndex = -1;
             for (int rectIndex = 0; rectIndex < sections.Count; rectIndex++)
             {
+                comparisons++;
                 if ((rectIndex != intersectRectIndex) &&
                     sections[rectIndex].Rectangle.IntersectsWith(intersectRect.Rectangle))
                 {
@@ -67,6 +70,7 @@ public class ContiguousEncode
             }
             intersectRectIndex = newIntersectRectIndex;
         }
+        return comparisons;
     }
 
 
@@ -93,6 +97,7 @@ public class ContiguousEncode
         List<RectangleWithColors> sections = [];
         {
             int dataIndex = this.bufferOffset;
+            long comparisons = 0;
 
             for (int y = 0; y < this.height; y++)
             {
@@ -105,7 +110,12 @@ public class ContiguousEncode
                             x - sectionMarginX, y - sectionMarginY,
                             2 * sectionMarginX + 1, 2 * sectionMarginY + 1);
 
-                        MergeRectangles(sections, new RectangleWithColors(newRect, value));
+                        comparisons += MergeRectangles(sections, new RectangleWithColors(newRect, value));
+                        // Real subtitles have few sections; a scattered-pixel image would make this quadratic.
+                        if ((sections.Count > SubConstants.MaxSections) || (comparisons > SubConstants.MaxSectionComparisons))
+                        {
+                            return [];
+                        }
                     }
                     dataIndex++;
                 }
@@ -298,6 +308,11 @@ public class ContiguousEncode
                 }
 
                 int encodeWidth = (rect.Width + 3) / 4 * 4;
+                if (encodeWidth > SubConstants.MaxBlockEncodeWidth)
+                {
+                    // BlockEncode reads the width from 3 digits; a block this wide is not a character.
+                    continue;
+                }
                 StringBuilder sb = new StringBuilder(encodeWidth.ToString("d3"));
                 for (int y = rect.Top; y < rect.Bottom; y++)
                 {

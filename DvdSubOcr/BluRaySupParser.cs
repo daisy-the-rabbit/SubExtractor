@@ -6,6 +6,28 @@ namespace DvdSubOcr;
 
 public static class BluRaySupParser
 {
+    // Palette updates for one id, folded as they arrive so each PCS copies a fixed-size palette.
+    // The latest update stays separate because a palette-update PCS replaces it.
+    sealed class PaletteState(PaletteInfo latest)
+    {
+        readonly BluRaySupPalette committed = new BluRaySupPalette(256);
+
+        public PaletteInfo Latest { get; set; } = latest;
+
+        public void Append(PaletteInfo next)
+        {
+            SupDecoder.ApplyPalette(this.committed, this.Latest);
+            this.Latest = next;
+        }
+
+        public BluRaySupPalette Snapshot()
+        {
+            BluRaySupPalette palette = new BluRaySupPalette(this.committed);
+            SupDecoder.ApplyPalette(palette, this.Latest);
+            return palette;
+        }
+    }
+
     private class SupSegment
     {
         /// <summary>
@@ -114,7 +136,7 @@ public static class BluRaySupParser
         SupSegment segment;
         long position = ms.Position;
         int segmentCount = 0;
-        Dictionary<int, IList<PaletteInfo>> palettes = new Dictionary<int, IList<PaletteInfo>>();
+        Dictionary<int, PaletteState> palettes = new Dictionary<int, PaletteState>();
         bool forceFirstOds = true;
         Dictionary<int, IList<OdsData>> bitmapObjects = new Dictionary<int, IList<OdsData>>();
         PcsData latestPcs = null;
@@ -142,22 +164,19 @@ public static class BluRaySupParser
                         log.AppendLine(pds.Message);
                         if (pds.PaletteInfo != null)
                         {
-                            if (!palettes.ContainsKey(pds.PaletteId))
+                            if (!palettes.TryGetValue(pds.PaletteId, out PaletteState state))
                             {
-                                palettes[pds.PaletteId] = [];
+                                palettes[pds.PaletteId] = new PaletteState(pds.PaletteInfo);
+                            }
+                            else if (latestPcs.PaletteUpdate)
+                            {
+                                state.Latest = pds.PaletteInfo;
                             }
                             else
                             {
-                                if (latestPcs.PaletteUpdate)
-                                {
-                                    palettes[pds.PaletteId].RemoveAt(palettes[pds.PaletteId].Count - 1);
-                                }
-                                else
-                                {
-                                    log.AppendLine("Extra Palette");
-                                }
+                                log.AppendLine("Extra Palette");
+                                state.Append(pds.PaletteInfo);
                             }
-                            palettes[pds.PaletteId].Add(pds.PaletteInfo);
                         }
                     }
                     break;
@@ -314,7 +333,7 @@ public static class BluRaySupParser
         return pcsList;
     }
 
-    static bool CompletePcs(PcsData pcs, IDictionary<int, IList<OdsData>> bitmapObjects, Dictionary<int, IList<PaletteInfo>> palettes)
+    static bool CompletePcs(PcsData pcs, IDictionary<int, IList<OdsData>> bitmapObjects, Dictionary<int, PaletteState> palettes)
     {
         if (pcs.PcsObjects.Count == 0)
         {
@@ -326,7 +345,7 @@ public static class BluRaySupParser
             Debug.WriteLine("CompletePcs Unknown PaletteId " + pcs.PaletteId);
             return false;
         }
-        pcs.PaletteInfos = new List<PaletteInfo>(palettes[pcs.PaletteId]);
+        pcs.Palette = palettes[pcs.PaletteId].Snapshot();
 
         pcs.BitmapObjects = new List<IList<OdsData>>();
         for (int index = 0; index < pcs.PcsObjects.Count; index++)

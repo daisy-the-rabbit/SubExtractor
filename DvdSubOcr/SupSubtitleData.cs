@@ -44,7 +44,7 @@ public class SupSubtitleData : SubtitleInformation, ISubtitleData
 
     private static ISubtitleInformation Decode(PcsData pic, bool onlyDecodeHeaderInformation)
     {
-        BluRaySupPalette palette = SupDecoder.DecodePalette(pic.PaletteInfos);
+        BluRaySupPalette palette = pic.Palette;
 
         List<Color> colors = [];
         for (int colorIndex = 0; colorIndex < 256; colorIndex++)

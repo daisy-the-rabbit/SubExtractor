@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- Fixed a path traversal where the language in a crafted VobSub `.idx` file could make the SRT or ASS file save outside the output folder.
+- Disc volume labels are now cleaned before they are used in `.mpg` and `.bin` file names, so they cannot point outside the output folder.
+- Fixed a possible out-of-bounds write when decoding a crafted Blu-ray (PGS) subtitle object placed away from the left edge.
+
+### Fixed
+
+- A malformed or truncated DVD no longer closes the application during extraction. An error message is shown, the run stops, and the status shows "Encoding failed" instead of "Encoding complete!".
+- OCR no longer hangs on a subtitle image made of many scattered pixels. Such an image now shows no sections.
+- Automatic character splitting now stops at its 2-second limit and skips very large blocks, so OCR no longer freezes on them.
+- Blocks 1000 pixels or wider are now skipped by OCR instead of causing an error.
+- Loading a Blu-ray `.sup` file with many palette updates no longer uses memory that grows with the square of the update count.
+- Loading a VobSub `.idx` file with many timestamps no longer rescans the whole `.sub` file for each timestamp.
+
 ## [2.0.1] - 2026-07-09
 
 ### Security
