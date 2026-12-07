@@ -34,6 +34,10 @@ public class SubConstants
     public const int FontScaleNormal = 100;
 
     public const int MaxSizeCheckAngledAutoSplit = 1000;
+    public const int MaxBlockEncodeWidth = 996;
+    public const int MaxSections = 500;
+    public const long MaxSectionComparisons = 50_000_000;
+    public const int MaxAutoSplitArea = 100_000;
 
     public const int DefaultDvdHorizontalPixels = 720;
     public const int DefaultDvdVerticalPixels = 480;

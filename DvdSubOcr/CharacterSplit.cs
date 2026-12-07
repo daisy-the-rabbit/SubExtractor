@@ -12,6 +12,7 @@ public class CharacterSplit
     BlockEncode blockEncode;
     IList<bool> blockDecoded;
     HashSet<Point> splitPixels = new HashSet<Point>();
+    static readonly TimeSpan AutoSplitTimeLimit = TimeSpan.FromSeconds(2);
 
     public CharacterSplit(BlockEncode block, OcrMap ocrMap, int movieId)
     {
@@ -219,6 +220,13 @@ public class CharacterSplit
 
     public bool AutoTestSplits(SplitResult result, bool exactMovieMatch, bool isHighDef)
     {
+        // Each split test costs about the block area, so very large blocks are not character pairs worth testing.
+        if (this.blockEncode.TrueWidth * this.blockEncode.Height > SubConstants.MaxAutoSplitArea)
+        {
+            return false;
+        }
+        Stopwatch timer = Stopwatch.StartNew();
+
         HashSet<Point> pixelsInBlock = new HashSet<Point>();
         for (int x = 0; x < this.blockEncode.Width; x++)
         {
@@ -234,14 +242,8 @@ public class CharacterSplit
 
         if (isHighDef)
         {
-            DateTime dtStart = DateTime.Now;
             for (int yOffset = 0; yOffset < this.blockEncode.Height; yOffset++)
             {
-                DateTime dtNext = DateTime.Now;
-                if ((dtNext - dtStart) > new TimeSpan(0, 0, 2))
-                {
-                    break;
-                }
                 if ((yOffset > 0) && (yOffset < 6))
                 {
                     continue;
@@ -249,11 +251,15 @@ public class CharacterSplit
 
                 for (int xOffset = 6; xOffset < this.blockEncode.TrueWidth; xOffset++)
                 {
+                    if (timer.Elapsed > AutoSplitTimeLimit)
+                    {
+                        return (result.Entry1 != null);
+                    }
                     if (FindHighDefSplit(result, exactMovieMatch, pixelsInBlock, xOffset, yOffset))
                     {
                         for (int xDelta = 2; xDelta > 0; xDelta--)
                         {
-                            for (int yDelta = 6; yDelta < this.blockEncode.Height; yDelta++)
+                            for (int yDelta = 6; (yDelta < this.blockEncode.Height) && (timer.Elapsed <= AutoSplitTimeLimit); yDelta++)
                             {
                                 if ((xOffset + xDelta < this.blockEncode.TrueWidth) && FindHighDefSplit(result, true, pixelsInBlock, xOffset + xDelta, yDelta))
                                 {
@@ -274,6 +280,10 @@ public class CharacterSplit
             HashSet<Point> matchPixels = new HashSet<Point>();
             foreach (OcrEntry entry1 in this.OcrMap.GetMatchesForMovie(this.MovieId, exactMovieMatch))
             {
+                if (timer.Elapsed > AutoSplitTimeLimit)
+                {
+                    break;
+                }
                 BlockEncode block = new BlockEncode(entry1.FullEncode);
                 int diffX = this.blockEncode.TrueWidth - block.TrueWidth;
                 int diffY = this.blockEncode.Height - block.Height;
