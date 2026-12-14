@@ -52,7 +52,7 @@
     <ProjectReference Include="..\DvdSubOcr\DvdSubOcr.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="System.Configuration.ConfigurationManager" Version="10.0.16" />
+    <PackageReference Include="System.Configuration.ConfigurationManager" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Resources\OcrMapOrig.bin">
